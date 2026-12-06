@@ -204,7 +204,7 @@ h1{min-width:0;overflow-wrap:anywhere}
     <section id="p-notes" role="tabpanel" aria-labelledby="t-notes" hidden>
       <h2 class="ph">Notes</h2>
       <textarea class="field" id="notes" placeholder="Anything to remember about this shift…" aria-label="Notes"></textarea>
-      <div class="actions" style="margin-top:10px"><button class="btn pri" id="copyNotes">Copy notes</button></div>
+      <div class="actions" style="margin-top:10px"><button class="btn pri" id="copyNotes">Copy notes</button><button class="btn" id="clearNotes">Clear notes</button></div>
     </section>
 
     <div id="copybox" hidden>
@@ -307,6 +307,7 @@ h1{min-width:0;overflow-wrap:anywhere}
         if(s.orderDate)d.orderDate=s.orderDate;
         d.mode=s.mode==='out'?'out':'in';
         if(s.pz1)d.pz1=true;
+        if(s.pz2)d.pz2=true;
         if(s.temps&&typeof s.temps==='object'){['fo','fc','zo','zc'].forEach(function(k){if(typeof s.temps[k]==='string')d.temps[k]=s.temps[k]})}
         if(Array.isArray(s.tasks))d.tasks=s.tasks;
         if(typeof s.wasteText==='string')d.wasteText=s.wasteText;
@@ -322,6 +323,12 @@ h1{min-width:0;overflow-wrap:anywhere}
     var drop=['Pretzels','Dogs','Original','Poppacorn'];
     S.items=S.items.filter(function(i){return drop.indexOf(i.k)<0});
     S.pz1=true;
+  }
+  /* Pizza stand: add Coors Original, remove Vizzy Orange Cream */
+  if(curStand.id==='pizza'&&!S.pz2){
+    S.items=S.items.filter(function(i){return i.k!=='Vizzy'});
+    if(!S.items.some(function(i){return i.k==='Original'}))S.items.unshift(D('sheet','Coors Original','Original','473 ml can \u00b7 24 pack'));
+    S.pz2=true;
   }
   function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
   function g(i,k){return (S.mode==='out'?i['o'+k]:i[k])||''}
@@ -608,6 +615,7 @@ h1{min-width:0;overflow-wrap:anywhere}
   twoStep('#clearCount',function(){var p=S.mode==='out'?'o':'';S.items.forEach(function(i){i[p+'f']='';i[p+'m']='';i[p+'b']=''});save();renderCount()});
   twoStep('#clearWaste',function(){S.wasteText=WASTE_TPL;$('#waste').value=S.wasteText;save()});
   twoStep('#clearOrder',function(){S.orderText=ORDER_TPL;$('#order').value=S.orderText;save()});
+  twoStep('#clearNotes',function(){S.notes='';$('#notes').value='';save()});
   twoStep('#clearTemps',function(){S.temps={fo:'',fc:'',zo:'',zc:''};save();renderTemps()});
   twoStep('#clearTasks',function(){S.tasks.forEach(function(t){t.done=false});save();renderTasks()});
 
