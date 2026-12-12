@@ -161,6 +161,7 @@ h1{min-width:0;overflow-wrap:anywhere}
       <div class="actions">
         <button class="btn pri" id="copyCount">Copy count</button>
         <button class="btn" id="editBtn">Edit list</button>
+        <button class="btn" id="cpBtn">Copy from stand</button>
         <button class="btn" id="clearCount">Clear counts</button>
       </div>
     </section>
@@ -213,6 +214,15 @@ h1{min-width:0;overflow-wrap:anywhere}
       <div class="actions" style="margin-top:8px"><button class="btn" id="copyClose">Close</button></div>
     </div>
   </main>
+</div>
+<div class="ov" id="cpOv" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="Copy counts from another stand">
+    <h2 class="ph" id="cpTitle">Copy counts from&hellip;</h2>
+    <p class="hint">Pick a stand. Its numbers are copied into this stand, matched by item name. This replaces what is typed here now.</p>
+    <div id="cpList"></div>
+    <p class="pn" id="cpMsg" style="padding:0 0 8px"></p>
+    <div class="actions"><button class="btn" id="cpClose" type="button">Close</button></div>
+  </div>
 </div>
 <div class="ov" id="ov" hidden>
   <div class="sheet" role="dialog" aria-modal="true" aria-label="Change stand">
@@ -585,6 +595,39 @@ h1{min-width:0;overflow-wrap:anywhere}
     var id=uid();
     meta.stands.push({id:id,name:n,key:'stand3326-'+id});
     saveMeta();goStand(id);
+  });
+
+  /* ---------- Copy counts from another stand ---------- */
+  var cpPend=null;
+  function renderCopy(msg){
+    var others=meta.stands.filter(function(x){return x.id!==meta.cur});
+    $('#cpTitle').textContent='Copy '+(S.mode==='out'?'count out':'count in')+' from\u2026';
+    $('#cpList').innerHTML=others.length?others.map(function(x){
+      return '<button class="stb'+(cpPend===x.id?' on':'')+'" type="button" data-id="'+x.id+'"><span>'+esc(x.name)+'</span><small>'+(cpPend===x.id?'Tap again to copy':'')+'</small></button>';
+    }).join(''):'<p class="empty">No other stands yet.</p>';
+    $('#cpMsg').textContent=msg||'';
+  }
+  function doCopy(id){
+    var st=meta.stands.filter(function(x){return x.id===id})[0];if(!st)return '';
+    var raw=null;
+    try{raw=JSON.parse(localStorage.getItem(st.key)||'null')}catch(e){}
+    if(!raw||!Array.isArray(raw.items))return 'Nothing to copy from '+st.name+' yet.';
+    var ks=S.mode==='out'?['of','om','ob']:['f','m','b'],n=0;
+    S.items.forEach(function(i){
+      var o=raw.items.filter(function(x){return x.g===i.g&&x.k===i.k})[0];if(!o)return;
+      ks.forEach(function(k){i[k]=o[k]||''});n++;
+    });
+    save();renderCount();
+    return 'Copied '+n+' item'+(n===1?'':'s')+' from '+st.name+'.';
+  }
+  $('#cpBtn').addEventListener('click',function(){cpPend=null;renderCopy();$('#cpOv').hidden=false});
+  $('#cpClose').addEventListener('click',function(){$('#cpOv').hidden=true});
+  $('#cpOv').addEventListener('click',function(e){if(e.target.id==='cpOv')$('#cpOv').hidden=true});
+  $('#cpList').addEventListener('click',function(e){
+    var b=e.target.closest('.stb');if(!b)return;
+    var id=b.dataset.id;
+    if(cpPend===id){cpPend=null;renderCopy(doCopy(id))}
+    else{cpPend=id;renderCopy()}
   });
 
   /* ---------- Notes ---------- */
