@@ -125,6 +125,11 @@ h1{min-width:0;overflow-wrap:anywhere}
 .seg{display:flex;gap:0;margin-bottom:12px;border:1.5px solid var(--accent);border-radius:10px;overflow:hidden}
 .sg{flex:1;min-height:50px;border:0;background:var(--surface);color:var(--ink);font:700 20px var(--font-d);letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
 .sg[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.str{display:flex;align-items:center;gap:8px;margin-bottom:8px;min-height:52px}
+.str .field{flex:1;min-width:0}
+.stn{flex:1;min-width:0;font:600 18px var(--font-b);overflow-wrap:anywhere}
+.smv{width:46px;height:46px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;font:600 18px/1 var(--font-b);padding:0;cursor:pointer;flex:none}
+.smv:disabled{opacity:.3}
 @media (prefers-reduced-motion:reduce){.track i{transition:none}}
 </style>
 <style>html{-webkit-text-size-adjust:100%}body{margin:0}[hidden]{display:none!important}</style>
@@ -228,6 +233,7 @@ h1{min-width:0;overflow-wrap:anywhere}
   <div class="sheet" role="dialog" aria-modal="true" aria-label="Change stand">
     <h2 class="ph">Change stand</h2>
     <div id="stList"></div>
+    <div class="actions" style="margin-bottom:10px"><button class="btn" id="stArr" type="button">Rearrange</button><button class="btn" id="stRen" type="button">Rename</button></div>
     <form class="addf" id="stNew" style="padding:10px 0 0;border:0"><input class="field" id="stNewName" placeholder="New stand name" aria-label="New stand name" autocomplete="off"><button class="btn" type="submit">Add</button></form>
     <p class="hint" style="margin:8px 0 0">A new stand copies this stand's items and tasks, with empty counts.</p>
     <div class="actions" style="margin-top:10px"><button class="btn" id="ovClose" type="button">Close</button></div>
@@ -579,16 +585,44 @@ h1{min-width:0;overflow-wrap:anywhere}
     meta.cur=id;saveMeta();
     location.reload();
   }
+  var stMode=null;
   function renderStands(){
-    $('#stList').innerHTML=meta.stands.map(function(x){
+    $('#stList').innerHTML=meta.stands.map(function(x,ix){
+      if(stMode==='rename')return '<div class="str"><input class="field stin" data-id="'+x.id+'" value="'+esc(x.name)+'" aria-label="Stand name" autocomplete="off"></div>';
+      if(stMode==='arrange')return '<div class="str"><span class="stn">'+esc(x.name)+'</span><button class="smv" type="button" data-d="up" data-id="'+x.id+'" aria-label="Move '+esc(x.name)+' up"'+(ix===0?' disabled':'')+'>&#9650;</button><button class="smv" type="button" data-d="dn" data-id="'+x.id+'" aria-label="Move '+esc(x.name)+' down"'+(ix===meta.stands.length-1?' disabled':'')+'>&#9660;</button></div>';
       var on=x.id===meta.cur;
       return '<button class="stb'+(on?' on':'')+'" type="button" data-id="'+x.id+'"><span>'+esc(x.name)+'</span>'+(on?'<small>Current</small>':'')+'</button>';
     }).join('');
+    $('#stArr').textContent=stMode==='arrange'?'Done':'Rearrange';
+    $('#stRen').textContent=stMode==='rename'?'Done':'Rename';
   }
-  $('#chg').addEventListener('click',function(){renderStands();$('#ov').hidden=false});
+  $('#stArr').addEventListener('click',function(){stMode=stMode==='arrange'?null:'arrange';renderStands()});
+  $('#stRen').addEventListener('click',function(){stMode=stMode==='rename'?null:'rename';renderStands()});
+  $('#chg').addEventListener('click',function(){stMode=null;renderStands();$('#ov').hidden=false});
   $('#ovClose').addEventListener('click',function(){$('#ov').hidden=true});
   $('#ov').addEventListener('click',function(e){if(e.target.id==='ov')$('#ov').hidden=true});
-  $('#stList').addEventListener('click',function(e){var b=e.target.closest('.stb');if(b)goStand(b.dataset.id)});
+  $('#stList').addEventListener('click',function(e){
+    var mv=e.target.closest('.smv');
+    if(mv){
+      var i=meta.stands.findIndex(function(x){return x.id===mv.dataset.id}),j=i+(mv.dataset.d==='up'?-1:1);
+      if(i>=0&&j>=0&&j<meta.stands.length){var t=meta.stands[i];meta.stands[i]=meta.stands[j];meta.stands[j]=t;saveMeta();renderStands()}
+      return;
+    }
+    if(stMode)return;
+    var b=e.target.closest('.stb');if(b)goStand(b.dataset.id);
+  });
+  $('#stList').addEventListener('input',function(e){
+    var el=e.target;if(!el.classList.contains('stin'))return;
+    var st=meta.stands.filter(function(x){return x.id===el.dataset.id})[0],v=el.value.trim();
+    if(!st||!v)return;
+    st.name=v;saveMeta();
+    if(st.id===meta.cur){$('#stName').textContent=v;document.title=v+' Counter'}
+  });
+  $('#stList').addEventListener('focusout',function(e){
+    var el=e.target;if(!el.classList.contains('stin'))return;
+    var st=meta.stands.filter(function(x){return x.id===el.dataset.id})[0];
+    if(st&&!el.value.trim())el.value=st.name;
+  });
   $('#stNew').addEventListener('submit',function(e){
     e.preventDefault();
     var n=$('#stNewName').value.trim();if(!n)return;
