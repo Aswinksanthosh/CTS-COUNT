@@ -130,6 +130,8 @@ h1{min-width:0;overflow-wrap:anywhere}
 .stn{flex:1;min-width:0;font:600 18px var(--font-b);overflow-wrap:anywhere}
 .smv{width:46px;height:46px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;font:600 18px/1 var(--font-b);padding:0;cursor:pointer;flex:none}
 .smv:disabled{opacity:.3}
+.row.ar{grid-template-columns:minmax(0,1fr) 46px 46px}
+.gh.ar{display:flex}
 @media (prefers-reduced-motion:reduce){.track i{transition:none}}
 </style>
 <style>html{-webkit-text-size-adjust:100%}body{margin:0}[hidden]{display:none!important}</style>
@@ -166,6 +168,7 @@ h1{min-width:0;overflow-wrap:anywhere}
       <div class="actions">
         <button class="btn pri" id="copyCount">Copy count</button>
         <button class="btn" id="editBtn">Edit list</button>
+        <button class="btn" id="arrBtn">Rearrange</button>
         <button class="btn" id="cpBtn">Copy from stand</button>
         <button class="btn" id="clearCount">Clear counts</button>
       </div>
@@ -366,14 +369,22 @@ h1{min-width:0;overflow-wrap:anywhere}
   }
   function renderCount(){
     countList.className=S.edit?'edit':'';
+    var arrOn=!!S.arr;
     countList.innerHTML=GROUPS.map(function(g){
       var items=S.items.filter(function(i){return i.g===g.id});
+      if(arrOn)return '<section class="grp"><div class="gh ar"><h2>'+g.t+'</h2></div>'
+        +items.map(function(i,ix){
+          return '<div class="row ar" data-id="'+i.id+'"><div class="nm"><span class="n">'+esc(i.name)+'</span>'+(i.u?'<span class="u">'+esc(i.u)+'</span>':'')+'</div>'
+            +'<button class="smv" type="button" data-d="up" aria-label="Move '+esc(i.name)+' up"'+(ix===0?' disabled':'')+'>&#9650;</button>'
+            +'<button class="smv" type="button" data-d="dn" aria-label="Move '+esc(i.name)+' down"'+(ix===items.length-1?' disabled':'')+'>&#9660;</button></div>';
+        }).join('')+'</section>';
       return '<section class="grp"><div class="gh"><h2>'+g.t+'</h2><span class="c">Front</span><span class="c">Middle</span><span class="c">Back</span><span class="c">Total</span><span class="x"></span></div>'
         +items.map(row).join('')
         +(S.edit?'<form class="addf" data-g="'+g.id+'"><input class="field" placeholder="New item" aria-label="New item name" autocomplete="off"><button class="btn pri" type="submit">Add</button></form>':'')
         +'</section>';
     }).join('');
     $('#editBtn').textContent=S.edit?'Done editing':'Edit list';
+    $('#arrBtn').textContent=S.arr?'Done rearranging':'Rearrange';
     document.querySelectorAll('.sg').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.m===S.mode?'true':'false')});
     $('#copyCount').textContent=S.mode==='out'?'Copy count out':'Copy count in';
     prog();dl();
@@ -418,7 +429,15 @@ h1{min-width:0;overflow-wrap:anywhere}
     var f=e.target,inp=$('input',f),name=inp.value.trim();if(!name)return;
     S.items.push(D(f.dataset.g,name));save();renderCount();
   });
-  $('#editBtn').addEventListener('click',function(){S.edit=!S.edit;renderCount()});
+  $('#editBtn').addEventListener('click',function(){S.edit=!S.edit;if(S.edit)S.arr=false;renderCount()});
+  $('#arrBtn').addEventListener('click',function(){S.arr=!S.arr;if(S.arr)S.edit=false;renderCount()});
+  countList.addEventListener('click',function(e){
+    var mv=e.target.closest('.smv');if(!mv)return;
+    var id=mv.closest('.row').dataset.id,i=S.items.findIndex(function(x){return x.id===id});if(i<0)return;
+    var gp=S.items[i].g,d=mv.dataset.d==='up'?-1:1,j=i+d;
+    while(j>=0&&j<S.items.length&&S.items[j].g!==gp)j+=d;
+    if(j>=0&&j<S.items.length){var t=S.items[i];S.items[i]=S.items[j];S.items[j]=t;save();renderCount()}
+  });
   document.querySelector('.seg').addEventListener('click',function(e){
     var b=e.target.closest('.sg');if(!b||b.dataset.m===S.mode)return;
     S.mode=b.dataset.m;save();renderCount();
