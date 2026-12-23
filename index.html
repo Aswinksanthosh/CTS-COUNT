@@ -331,6 +331,7 @@ h1{min-width:0;overflow-wrap:anywhere}
         d.mode=s.mode==='out'?'out':'in';
         if(s.pz1)d.pz1=true;
         if(s.pz2)d.pz2=true;
+        if(s.tl1)d.tl1=true;
         if(s.temps&&typeof s.temps==='object'){['fo','fc','zo','zc'].forEach(function(k){if(typeof s.temps[k]==='string')d.temps[k]=s.temps[k]})}
         if(Array.isArray(s.tasks))d.tasks=s.tasks;
         if(typeof s.wasteText==='string')d.wasteText=s.wasteText;
@@ -346,6 +347,11 @@ h1{min-width:0;overflow-wrap:anywhere}
     var drop=['Pretzels','Dogs','Original','Poppacorn'];
     S.items=S.items.filter(function(i){return drop.indexOf(i.k)<0});
     S.pz1=true;
+  }
+  /* TLC stand: one-time removal of hot dog tasks */
+  if(curStand.id==='tlc'&&!S.tl1){
+    S.tasks=S.tasks.filter(function(t){return !/hot ?dogs?/i.test(t.text)});
+    S.tl1=true;save();
   }
   /* Pizza stand: add Coors Original, remove Vizzy Orange Cream */
   if(curStand.id==='pizza'&&!S.pz2){
@@ -485,7 +491,7 @@ h1{min-width:0;overflow-wrap:anywhere}
       var ts=S.tasks.filter(function(t){return t.p===p.id});
       var d=ts.filter(function(t){return t.done}).length;
       return '<section class="grp" data-p="'+p.id+'"><div class="gh tg"><h2>'+p.t+'</h2><span class="pc">'+d+' / '+ts.length+'</span></div>'
-        +(p.n?'<p class="pn">'+p.n+'</p>':'')
+        +(p.n&&curStand.id!=='tlc'?'<p class="pn">'+p.n+'</p>':'')
         +ts.map(function(t){
           return '<div class="task'+(t.done?' done':'')+'" data-id="'+t.id+'"><label class="chk"><input type="checkbox"'+(t.done?' checked':'')+'><span class="n">'+esc(t.text)+'</span></label><button class="rm" type="button" aria-label="Remove task">×</button></div>';
         }).join('')
