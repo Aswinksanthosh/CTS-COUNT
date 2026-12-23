@@ -251,6 +251,10 @@ h1{min-width:0;overflow-wrap:anywhere}
     var m=null;
     try{m=JSON.parse(localStorage.getItem(META_KEY)||'null')}catch(e){}
     if(!m||!Array.isArray(m.stands)||!m.stands.length)m={cur:'main',stands:[{id:'main',name:'Stand 3330',key:'stand3326-v1'},{id:'pizza',name:'Pizza 3381',key:'stand3326-pizza'}]};
+    if(!m.tlc){
+      if(!m.stands.some(function(x){return x.id==='tlc'}))m.stands.push({id:'tlc',name:'TLC 3283',key:'stand3326-tlc'});
+      m.tlc=true;
+    }
     if(!m.stands.some(function(x){return x.id===m.cur}))m.cur=m.stands[0].id;
     return m;
   })();
@@ -594,13 +598,25 @@ h1{min-width:0;overflow-wrap:anywhere}
     c.temps={fo:'',fc:'',zo:'',zc:''};c.orderDate=tomorrow();c.edit=false;
     return c;
   }
+  function tlcItems(){
+    return [
+      D('sheet','Coors Light','Light','473 ml can \u00b7 24 pack'),
+      D('sheet','Coors Original','Original','473 ml can \u00b7 24 pack'),
+      D('sheet','Molson Canadian','Can','473 ml can \u00b7 24 pack'),
+      D('sheet','Dasani','Dasani','591 ml bottle \u00b7 24 pack'),
+      D('sheet','TLC Tray 2 cup','Tray','container \u00b7 each'),
+      D('sheet','Chicken Breast Thunder Crunch','Breast','bag'),
+      D('sheet','Chicken Strip Thunder Crunch','Strips','bag'),
+      D('sheet','Potato Fry 3/8 Skin On Brined','Fries','bag')
+    ];
+  }
   function goStand(id){
     var st=meta.stands.filter(function(x){return x.id===id})[0];if(!st)return;
     if(id===meta.cur){$('#ov').hidden=true;return}
     save();
     var has=false;
     try{has=!!localStorage.getItem(st.key)}catch(e){}
-    if(!has){try{localStorage.setItem(st.key,JSON.stringify(cloneFresh()))}catch(e){}}
+    if(!has){var nd=cloneFresh();if(st.id==='tlc')nd.items=tlcItems();try{localStorage.setItem(st.key,JSON.stringify(nd))}catch(e){}}
     meta.cur=id;saveMeta();
     location.reload();
   }
